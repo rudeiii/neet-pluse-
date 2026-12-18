@@ -36,8 +36,10 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isBootstrappedAdmin() ||
-        (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+      return isBootstrappedAdmin() &&
+        (!exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+          (get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.userId == request.auth.uid &&
+           get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.email == 'siddharth15raj@gmail.com'));
     }
 
     function isApprovedStudent() {
@@ -66,7 +68,7 @@ service cloud.firestore {
 
     function isValidAdminRecord(data) {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
-        data.email is string && data.email.size() >= 3 && data.email.size() <= 200;
+        data.email is string && data.email == 'siddharth15raj@gmail.com';
     }
 
     function isValidSyllabusMeta(data) {
@@ -204,14 +206,15 @@ service cloud.firestore {
     }
 
     match /admins/{adminUid} {
-      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
-      allow list: if isAdmin();
-      allow create: if isValidId(adminUid) && isBootstrappedAdmin() &&
+      allow get: if isValidId(adminUid) && isBootstrappedAdmin() && isOwner(adminUid);
+      allow list: if false;
+      allow create: if isValidId(adminUid) && isOwner(adminUid) && isBootstrappedAdmin() &&
+        incoming().userId == request.auth.uid &&
         incoming().keys().hasAll(['userId', 'email', 'createdAt']) &&
         incoming().keys().hasOnly(['userId', 'email', 'createdAt']) &&
         isValidTimestamp(incoming().createdAt) &&
         isValidAdminRecord(incoming());
-      allow update, delete: if isValidId(adminUid) && isBootstrappedAdmin();
+      allow update, delete: if isValidId(adminUid) && isOwner(adminUid) && isBootstrappedAdmin();
     }
 
     match /users/{userId} {

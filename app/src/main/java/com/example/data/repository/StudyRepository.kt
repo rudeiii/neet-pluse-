@@ -125,6 +125,43 @@ class StudyRepository(
         )
     }
 
+    /**
+     * Verifies the authenticated UID against the Firestore backend (Source.SERVER) and
+     * confirms both single-admin identity and matching /admins/{uid} record.
+     * Never trusts cached or frontend-supplied role strings.
+     */
+    suspend fun verifyAdminOnBackend(expectedUid: String): Boolean {
+        val currentUser = auth.currentUser ?: return false
+        if (currentUser.uid.isBlank() || currentUser.uid != expectedUid) return false
+        if (!AuthValidation.isVerifiedAdminIdentity(
+                email = currentUser.email,
+                emailVerified = currentUser.isEmailVerified,
+                adminEmail = ADMIN_EMAIL
+            )
+        ) {
+            return false
+        }
+        return try {
+            val snap = db.collection("admins")
+                .document(currentUser.uid)
+                .get(com.google.firebase.firestore.Source.SERVER)
+                .await()
+            UsageMonitor.recordFirestoreRead()
+            if (!snap.exists()) {
+                false
+            } else {
+                val recordUid = snap.getString("userId").orEmpty()
+                val recordEmail = snap.getString("email").orEmpty()
+                recordUid == currentUser.uid &&
+                    recordEmail.equals(ADMIN_EMAIL, ignoreCase = true)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     suspend fun fetchOrRegisterProfile(
         registrationDraft: StudentRegistrationDraft? = null
     ): Result<ProfileLoadResult> {

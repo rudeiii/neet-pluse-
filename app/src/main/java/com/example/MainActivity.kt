@@ -139,11 +139,14 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 
 class MainActivity : ComponentActivity() {
+    private var deepLinkAdminLogin by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         // STEP 1: Configure App Check with launch intent before any UI or Firebase operations
         configureAppCheck(this, intent)
+        deepLinkAdminLogin = isAdminDeepLink(intent)
 
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
@@ -151,9 +154,26 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             NeetPulseTheme {
-                NeetPulseApp()
+                NeetPulseApp(
+                    openAdminLoginDirectly = deepLinkAdminLogin,
+                    onAdminRouteConsumed = { deepLinkAdminLogin = false }
+                )
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (isAdminDeepLink(intent)) {
+            deepLinkAdminLogin = true
+        }
+    }
+
+    private fun isAdminDeepLink(intent: android.content.Intent?): Boolean {
+        val data = intent?.data ?: return false
+        return data.scheme.equals("neetpulse", ignoreCase = true) &&
+            data.host.equals("admin-login", ignoreCase = true)
     }
 }
 
@@ -164,7 +184,11 @@ private data class NavTabItem(
 )
 
 @Composable
-fun NeetPulseApp(auth: FirebaseAuth = Firebase.auth) {
+fun NeetPulseApp(
+    auth: FirebaseAuth = Firebase.auth,
+    openAdminLoginDirectly: Boolean = false,
+    onAdminRouteConsumed: () -> Unit = {}
+) {
     var currentUser by remember { mutableStateOf(auth.currentUser) }
     var pendingAuthIntent by remember { mutableStateOf(AuthIntent.STUDENT_LOGIN) }
     var pendingRegistrationDraft by remember { mutableStateOf<StudentRegistrationDraft?>(null) }
@@ -192,9 +216,9 @@ fun NeetPulseApp(auth: FirebaseAuth = Firebase.auth) {
     GlassAmbientBackground {
         val user = currentUser
         if (user == null) {
-            if (!onboardingReady) {
+            if (!onboardingReady && !openAdminLoginDirectly) {
                 BrandedSplashLoadingScreen("Preparing NeetPulse...")
-            } else if (showOnboarding) {
+            } else if (showOnboarding && !openAdminLoginDirectly) {
                 OnboardingCarouselScreen(
                     onFinished = {
                         showOnboarding = false
@@ -204,6 +228,8 @@ fun NeetPulseApp(auth: FirebaseAuth = Firebase.auth) {
             } else {
                 AuthScreen(
                     initialErrorMessage = authBounceError,
+                    openAdminLoginDirectly = openAdminLoginDirectly,
+                    onAdminRouteConsumed = onAdminRouteConsumed,
                     onAuthSuccess = { intent, draft ->
                         pendingAuthIntent = intent
                         pendingRegistrationDraft = draft
@@ -364,12 +390,14 @@ private fun ApprovedMainScaffold(
     statusBanner: String?,
     onSignOut: () -> Unit
 ) {
+    val isAdminBackendVerified by studyViewModel.isAdminVerified.collectAsStateWithLifecycle()
     val firebaseUser = remember(profile.userId) { Firebase.auth.currentUser }
-    val isAdmin = AuthValidation.isVerifiedAdminIdentity(
-        email = firebaseUser?.email,
-        emailVerified = firebaseUser?.isEmailVerified == true,
-        adminEmail = StudyRepository.ADMIN_EMAIL
-    ) || profile.role.equals("admin", ignoreCase = true)
+    val isAdmin = isAdminBackendVerified &&
+        AuthValidation.isVerifiedAdminIdentity(
+            email = firebaseUser?.email,
+            emailVerified = firebaseUser?.isEmailVerified == true,
+            adminEmail = StudyRepository.ADMIN_EMAIL
+        )
 
     val navItems = remember(isAdmin) {
         buildList {
@@ -853,6 +881,10 @@ private fun ApprovedMainScaffold(
                                         onSendNotification = studyViewModel::sendAdminNotification,
                                         usageSnapshot = usageSnapshot
                                     )
+                                } else {
+                                    LaunchedEffect(Unit) {
+                                        selectedTab = 0
+                                    }
                                 }
                             }
                         }

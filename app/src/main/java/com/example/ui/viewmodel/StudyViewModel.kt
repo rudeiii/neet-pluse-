@@ -92,6 +92,9 @@ class StudyViewModel(
     private val _profileState = MutableStateFlow<ProfileGateState>(ProfileGateState.Loading)
     val profileState: StateFlow<ProfileGateState> = _profileState.asStateFlow()
 
+    private val _isAdminVerified = MutableStateFlow(false)
+    val isAdminVerified: StateFlow<Boolean> = _isAdminVerified.asStateFlow()
+
     private val _statusBanner = MutableStateFlow<String?>(null)
     val statusBanner: StateFlow<String?> = _statusBanner.asStateFlow()
 
@@ -197,6 +200,7 @@ class StudyViewModel(
         timerJob?.cancel()
         timerJob = null
         lastAdminUserDoc = null
+        _isAdminVerified.value = false
         _adminUsersHasMore.value = false
         _timerState.value = FocusTimerState()
         _adminUsers.value = emptyList()
@@ -233,7 +237,11 @@ class StudyViewModel(
                     return@launch
                 }
                 val profile = loadResult.profile
-                val isAdmin = isBootstrappedAdminProfile(profile) || studyRepo.isCurrentUserVerifiedAdmin()
+                // Backend-authoritative check: read /admins/{uid} from Source.SERVER + verified email identity.
+                val backendAdminOk = studyRepo.isCurrentUserVerifiedAdmin() &&
+                    studyRepo.verifyAdminOnBackend(currentUserId)
+                _isAdminVerified.value = backendAdminOk
+                val isAdmin = backendAdminOk
                 val status = ApprovalStatus.fromRaw(profile.approvalStatus)
 
                 // Dedicated Administrator Login guard: reject non-admin accounts immediately
@@ -309,7 +317,9 @@ class StudyViewModel(
             lastStatusCheckMs = System.currentTimeMillis()
             studyRepo.refreshProfile(currentUserId)
                 .onSuccess { profile ->
-                    val isAdmin = isBootstrappedAdminProfile(profile) || studyRepo.isCurrentUserVerifiedAdmin()
+                    val isAdmin = studyRepo.isCurrentUserVerifiedAdmin() &&
+                        studyRepo.verifyAdminOnBackend(currentUserId)
+                    _isAdminVerified.value = isAdmin
                     val status = ApprovalStatus.fromRaw(profile.approvalStatus)
                     when {
                         isAdmin || status == ApprovalStatus.APPROVED -> {

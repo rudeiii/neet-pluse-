@@ -442,5 +442,16 @@ class StudyLogicUnitTest {
         assertTrue(!json.contains("idToken"))
         assertTrue(!json.contains("password"))
     }
+
+    @Test
+    fun `Single admin verification strictly rejects student emails unverified tokens and blank identities`() {
+        val adminEmail = "siddharth15raj@gmail.com"
+        assertTrue(com.example.data.model.AuthValidation.isVerifiedAdminIdentity(adminEmail, true, adminEmail))
+        assertTrue(!com.example.data.model.AuthValidation.isVerifiedAdminIdentity(adminEmail, false, adminEmail))
+        assertTrue(!com.example.data.model.AuthValidation.isVerifiedAdminIdentity("student@gmail.com", true, adminEmail))
+        assertTrue(!com.example.data.model.AuthValidation.isVerifiedAdminIdentity("", true, adminEmail))
+        assertTrue(!com.example.data.model.AuthValidation.isVerifiedAdminIdentity(null, true, adminEmail))
+        assertTrue(!com.example.data.model.AuthValidation.isVerifiedAdminIdentity("siddharth15raj@gmail.com.evil.com", true, adminEmail))
+    }
 }
 

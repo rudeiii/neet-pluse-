@@ -50,9 +50,20 @@ class AdminRepository(
         syncPrefs = SyncPreferences(context.applicationContext)
     )
 
-    private fun requireAdminUid(): String =
-        auth.currentUser?.uid
-            ?: throw IllegalStateException("Admin must be signed in with Google.")
+    private fun requireAdminUid(): String {
+        val currentUser = auth.currentUser
+            ?: throw SecurityException("Unauthorized: administrator sign-in required.")
+        val uid = currentUser.uid
+        if (uid.isBlank() || !com.example.data.model.AuthValidation.isVerifiedAdminIdentity(
+                email = currentUser.email,
+                emailVerified = currentUser.isEmailVerified,
+                adminEmail = StudyRepository.ADMIN_EMAIL
+            )
+        ) {
+            throw SecurityException("Unauthorized: this account does not have administrator privileges.")
+        }
+        return uid
+    }
 
     private suspend fun recordAuditLog(
         action: String,

@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +47,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -104,6 +106,8 @@ private enum class AuthRoute {
 @Composable
 fun AuthScreen(
     initialErrorMessage: String? = null,
+    openAdminLoginDirectly: Boolean = false,
+    onAdminRouteConsumed: () -> Unit = {},
     onAuthSuccess: (AuthIntent, StudentRegistrationDraft?) -> Unit,
     onClearInitialError: () -> Unit = {}
 ) {
@@ -111,8 +115,20 @@ fun AuthScreen(
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
-    var route by remember(initialErrorMessage) {
-        mutableStateOf(if (!initialErrorMessage.isNullOrBlank()) AuthRoute.AUTH_ERROR else AuthRoute.WELCOME)
+    var route by remember(initialErrorMessage, openAdminLoginDirectly) {
+        mutableStateOf(
+            when {
+                !initialErrorMessage.isNullOrBlank() -> AuthRoute.AUTH_ERROR
+                openAdminLoginDirectly -> AuthRoute.ADMIN_LOGIN
+                else -> AuthRoute.WELCOME
+            }
+        )
+    }
+    LaunchedEffect(openAdminLoginDirectly) {
+        if (openAdminLoginDirectly) {
+            route = AuthRoute.ADMIN_LOGIN
+            onAdminRouteConsumed()
+        }
     }
     var lastRetryRoute by remember { mutableStateOf(AuthRoute.STUDENT_LOGIN) }
     var isLoading by remember { mutableStateOf(false) }
@@ -319,7 +335,21 @@ private fun WelcomeAuthStep(
                         .align(Alignment.BottomStart)
                         .padding(20.dp)
                 ) {
-                    GlassBadge(text = "NEET STUDY SUITE", accentColor = ElectricCyan)
+                    var badgeTapCount by remember { mutableIntStateOf(0) }
+                    GlassBadge(
+                        text = "NEET STUDY SUITE",
+                        accentColor = ElectricCyan,
+                        modifier = Modifier.clickable(
+                            interactionSource = null,
+                            indication = null
+                        ) {
+                            badgeTapCount++
+                            if (badgeTapCount >= 5) {
+                                badgeTapCount = 0
+                                onAdminLogin()
+                            }
+                        }
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = stringResource(R.string.app_name),
@@ -385,7 +415,7 @@ private fun WelcomeAuthStep(
         Spacer(modifier = Modifier.height(8.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
             TextButton(
@@ -393,19 +423,6 @@ private fun WelcomeAuthStep(
                 modifier = Modifier.testTag("welcome_forgot_password_button")
             ) {
                 Text(stringResource(R.string.auth_forgot_password), color = CoolGrey)
-            }
-            TextButton(
-                onClick = onAdminLogin,
-                modifier = Modifier.testTag("welcome_admin_login_button")
-            ) {
-                Icon(
-                    Icons.Rounded.AdminPanelSettings,
-                    contentDescription = null,
-                    tint = AmberGlow,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(stringResource(R.string.auth_welcome_admin), color = AmberGlow)
             }
         }
     }

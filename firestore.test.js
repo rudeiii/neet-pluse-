@@ -856,3 +856,65 @@ test("CuratedTests validate durationMinutes, negativeMarking, and assignedStuden
   );
 });
 
+test("Forged /admins/{studentUid} doc or spoofed role never grants Admin access", async () => {
+  await seedUser(ALICE_UID, "alice@example.com", "approved", "admin");
+  const past = new Date(Date.now() - 5000);
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    // Even if a rogue doc were manually placed inside /admins/{studentUid}
+    await ctx.firestore().collection("admins").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      email: "alice@example.com",
+      createdAt: past,
+    });
+  });
+
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: "alice@example.com",
+    email_verified: true,
+  }).firestore();
+
+  // Every Admin operation MUST still fail
+  await assertFails(aliceDb.collection("admins").doc(ALICE_UID).get());
+  await assertFails(aliceDb.collection("admins").get());
+  await assertFails(aliceDb.collection("users").get());
+  await assertFails(aliceDb.collection("adminLogs").get());
+  await assertFails(
+    aliceDb.collection("appConfig").doc("settings").set({
+      maxDailyAiDoubts: 99,
+      maxDailyAiTests: 50,
+      maintenanceMode: false,
+      updatedByUid: ALICE_UID,
+      createdAt: past,
+      updatedAt: past,
+    })
+  );
+  await assertFails(
+    aliceDb.collection("admins").doc(BOB_UID).set({
+      userId: BOB_UID,
+      email: "bob@example.com",
+      createdAt: past,
+    })
+  );
+
+  // Real single admin with verified email cannot create a second admin UID either
+  const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
+    email: ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  await assertFails(
+    adminDb.collection("admins").doc(BOB_UID).set({
+      userId: BOB_UID,
+      email: ADMIN_EMAIL,
+      createdAt: past,
+    })
+  );
+  await assertSucceeds(
+    adminDb.collection("admins").doc(ADMIN_UID).set({
+      userId: ADMIN_UID,
+      email: ADMIN_EMAIL,
+      createdAt: past,
+    })
+  );
+});
+
+
