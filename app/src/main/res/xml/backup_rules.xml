@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Exclude auth, App Check debug tokens, and device-bound credential caches -->
+    <exclude domain="sharedpref" path="com.google.firebase.auth.api.Store." />
+    <exclude domain="sharedpref" path="com.google.firebase.appcheck.debug.store." />
+    <exclude domain="database" path="neetpulse.db" />
+</full-backup-content>

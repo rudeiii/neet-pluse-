@@ -1,0 +1,6 @@
+{
+  "name": "NeetPulse",
+  "description": "Structured NEET study management, syllabus tracker, daily planner, and AI-powered doubt solver and test practice.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

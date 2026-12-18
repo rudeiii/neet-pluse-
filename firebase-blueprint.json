@@ -1,0 +1,282 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Student or admin registration record gated by admin approval (logical USERS + STUDENT_PROFILES).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "email": { "type": "string", "description": "Verified Google account email." },
+        "displayName": { "type": "string", "description": "Student or admin display name." },
+        "role": { "type": "string", "enum": ["student", "admin"], "description": "User role." },
+        "approvalStatus": { "type": "string", "enum": ["pending", "approved", "rejected", "suspended"], "description": "Admin approval status." },
+        "targetYear": { "type": "integer", "description": "Target NEET exam year." },
+        "dailyGoalMinutes": { "type": "integer", "description": "Daily study goal in minutes." },
+        "lastLoginAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last successful sign-in." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of registration." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last profile update." }
+      },
+      "required": ["userId", "email", "displayName", "role", "approvalStatus", "targetYear", "dailyGoalMinutes", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Dedicated single-administrator authorization marker (logical ADMIN_CONFIG).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "createdAt"]
+    },
+    "SyllabusMeta": {
+      "title": "SyllabusMeta",
+      "description": "Compact version pointer (overall + per-subject) so clients avoid re-downloading unchanged syllabus (logical SYLLABUS_VERSIONS).",
+      "type": "object",
+      "properties": {
+        "version": { "type": "integer" },
+        "physicsVersion": { "type": "integer" },
+        "chemistryVersion": { "type": "integer" },
+        "biologyVersion": { "type": "integer" },
+        "syllabusNotes": { "type": "string" },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["version", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "SyllabusSubjectCatalog": {
+      "title": "SyllabusSubjectCatalog",
+      "description": "Admin-managed subject syllabus bundle (logical SUBJECTS -> CHAPTERS -> TOPICS with soft-archive isActive flags).",
+      "type": "object",
+      "properties": {
+        "subjectName": { "type": "string" },
+        "version": { "type": "integer" },
+        "chapters": { "type": "array", "description": "Ordered list of chapters with nested topics including isActive flag." },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subjectName", "version", "chapters", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "StudyTemplate": {
+      "title": "StudyTemplate",
+      "description": "Admin-published recommended study schedule template (logical STUDY_PLAN_TEMPLATES).",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "subject": { "type": "string" },
+        "tasks": { "type": "array", "description": "Bounded list of recommended template tasks." },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subject", "tasks", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "CuratedTest": {
+      "title": "CuratedTest",
+      "description": "Admin-validated NEET mock test; question stems/options readable by approved students without exposing answer keys (logical TESTS + TEST_QUESTIONS + TEST_OPTIONS).",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "topicFocus": { "type": "string" },
+        "difficulty": { "type": "string", "enum": ["Easy", "Medium", "NEET Hard"] },
+        "published": { "type": "boolean" },
+        "answerKeyProtected": { "type": "boolean", "description": "True when correct answers are isolated under meta/answerKey." },
+        "questions": { "type": "array", "description": "Ordered MCQ stems and options (without answer keys when protected)." },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subject", "topicFocus", "difficulty", "published", "questions", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "CuratedTestAnswerKey": {
+      "title": "CuratedTestAnswerKey",
+      "description": "Protected answer key and NCERT explanations unlocked only to admins or after a student commits testSubmissions/{testId}.",
+      "type": "object",
+      "properties": {
+        "answers": { "type": "array", "description": "Ordered list of {questionNumber, correctOptionIndex, explanation}." },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["answers", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "TestSubmission": {
+      "title": "TestSubmission",
+      "description": "Committed student answer sheet for a curated test prior to grading (logical TEST_RESPONSES).",
+      "type": "object",
+      "properties": {
+        "testId": { "type": "string" },
+        "selectedAnswers": { "type": "object", "description": "Map of question index string to selected option index." },
+        "submittedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["testId", "selectedAnswers", "submittedAt"]
+    },
+    "SubjectProgress": {
+      "title": "SubjectProgress",
+      "description": "Per-subject list of completed topic IDs preserving historical completions (logical TOPIC_COMPLETION_RECORDS).",
+      "type": "object",
+      "properties": {
+        "completedTopicIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["completedTopicIds", "createdAt", "updatedAt"]
+    },
+    "ScheduleTask": {
+      "title": "ScheduleTask",
+      "description": "Isolated editable student study schedule task (logical STUDENT_STUDY_PLANS + STUDY_TASKS).",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "subject": { "type": "string", "enum": ["Physics", "Chemistry", "Biology", "Revision"] },
+        "chapterName": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "timeSlot": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "priority": { "type": "string", "enum": ["High", "Medium", "Low"] },
+        "completed": { "type": "boolean" },
+        "assignedByAdmin": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subject", "dateKey", "durationMinutes", "priority", "completed", "createdAt", "updatedAt"]
+    },
+    "DailyStudyLog": {
+      "title": "DailyStudyLog",
+      "description": "Daily study tracking summary and AI usage counters keyed by yyyy-MM-dd (logical STUDY_ACTIVITY_RECORDS + DAILY_PROGRESS_SUMMARIES + AI_USAGE_RECORDS).",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string" },
+        "minutesStudied": { "type": "integer" },
+        "physicsMinutes": { "type": "integer" },
+        "chemistryMinutes": { "type": "integer" },
+        "biologyMinutes": { "type": "integer" },
+        "topicsCompletedCount": { "type": "integer" },
+        "questionsSolvedCount": { "type": "integer" },
+        "aiDoubtCount": { "type": "integer" },
+        "aiTestCount": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dateKey", "minutesStudied", "physicsMinutes", "chemistryMinutes", "biologyMinutes", "topicsCompletedCount", "questionsSolvedCount", "createdAt", "updatedAt"]
+    },
+    "TestAttempt": {
+      "title": "TestAttempt",
+      "description": "Immutable finalized practice test result and diagnostics (logical TEST_ATTEMPTS + TEST_RESULTS).",
+      "type": "object",
+      "properties": {
+        "subject": { "type": "string" },
+        "topicFocus": { "type": "string" },
+        "difficulty": { "type": "string" },
+        "totalQuestions": { "type": "integer" },
+        "attemptedCount": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "wrongCount": { "type": "integer" },
+        "unansweredCount": { "type": "integer" },
+        "score": { "type": "integer" },
+        "maxScore": { "type": "integer" },
+        "percentage": { "type": "integer" },
+        "weakTopics": { "type": "array" },
+        "durationSeconds": { "type": "integer" },
+        "source": { "type": "string", "enum": ["AI_GENERATED", "CURATED_OFFICIAL"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subject", "topicFocus", "difficulty", "totalQuestions", "correctCount", "wrongCount", "score", "maxScore", "weakTopics", "durationSeconds", "createdAt"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Admin-managed runtime application settings such as daily AI quotas, version gates, and announcements (logical APP_CONFIG).",
+      "type": "object",
+      "properties": {
+        "maxDailyAiDoubts": { "type": "integer" },
+        "maxDailyAiTests": { "type": "integer" },
+        "announcementBanner": { "type": "string" },
+        "maintenanceMode": { "type": "boolean" },
+        "applicationVersion": { "type": "string" },
+        "minimumSupportedVersion": { "type": "string" },
+        "featureFlags": { "type": "object" },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["maxDailyAiDoubts", "maxDailyAiTests", "maintenanceMode", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable administrator activity audit log (logical ADMIN_AUDIT_LOGS).",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string" },
+        "affectedRecordType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "summary": { "type": "string" },
+        "actorUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "targetId", "summary", "actorUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles with admin-controlled approval status and last login tracking."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Dedicated single-administrator authorization directory."
+    },
+    "/syllabusMeta/{metaId}": {
+      "schema": { "$ref": "#/entities/SyllabusMeta" },
+      "description": "Compact version metadata for incremental per-subject syllabus sync."
+    },
+    "/syllabusCatalog/{subjectId}": {
+      "schema": { "$ref": "#/entities/SyllabusSubjectCatalog" },
+      "description": "Subject syllabus documents managed by the administrator with soft-archive support."
+    },
+    "/studyTemplates/{templateId}": {
+      "schema": { "$ref": "#/entities/StudyTemplate" },
+      "description": "Recommended study plan templates published by the administrator."
+    },
+    "/curatedTests/{testId}": {
+      "schema": { "$ref": "#/entities/CuratedTest" },
+      "description": "Admin-validated NEET mock tests (question stems/options only when protected)."
+    },
+    "/curatedTests/{testId}/meta/{docId}": {
+      "schema": { "$ref": "#/entities/CuratedTestAnswerKey" },
+      "description": "Protected answer keys unlocked only to admin or after student commits testSubmissions/{testId}."
+    },
+    "/appConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Admin-controlled runtime configuration (AI quotas, version checks, announcements)."
+    },
+    "/adminLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Immutable administrator activity audit logs."
+    },
+    "/users/{userId}/subjectProgress/{subjectId}": {
+      "schema": { "$ref": "#/entities/SubjectProgress" },
+      "description": "Compact per-subject completed topic IDs preserving historical progress."
+    },
+    "/users/{userId}/scheduleTasks/{taskId}": {
+      "schema": { "$ref": "#/entities/ScheduleTask" },
+      "description": "Editable isolated student study schedule tasks."
+    },
+    "/users/{userId}/studyLogs/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyStudyLog" },
+      "description": "Daily study tracking summaries and AI usage counts keyed by yyyy-MM-dd."
+    },
+    "/users/{userId}/testSubmissions/{testId}": {
+      "schema": { "$ref": "#/entities/TestSubmission" },
+      "description": "Committed student answer sheets unlocking protected curated test answer keys."
+    },
+    "/users/{userId}/testAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/TestAttempt" },
+      "description": "Immutable finalized practice test results and weak-topic diagnostics."
+    }
+  }
+}

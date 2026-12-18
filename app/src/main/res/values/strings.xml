@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">NeetPulse</string>
+    <string name="tagline">Structured NEET preparation &amp; targeted AI assistance</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="pending_approval_title">Registration Pending Approval</string>
+    <string name="pending_approval_body">Your student account has been registered and is awaiting administrator approval before accessing the study workspace.</string>
+    <string name="check_approval_status">Check Approval Status</string>
+    <string name="rejected_title">Access Not Approved</string>
+    <string name="rejected_body">Your registration was not approved by the administrator. Please contact your academic coordinator.</string>
+    <string name="suspended_title">Account Suspended</string>
+    <string name="suspended_body">Your study workspace access has been temporarily suspended by the administrator. Please contact your academic coordinator.</string>
+    <string name="registration_success_badge">REGISTRATION SUCCESSFUL</string>
+    <string name="duplicate_signup_notice">An account with this Google email already exists and is currently awaiting administrator approval.</string>
+    <string name="auth_error_title">Authentication Issue</string>
+    <string name="auth_welcome_login">Student Login</string>
+    <string name="auth_welcome_signup">Create Student Account</string>
+    <string name="auth_welcome_admin">Administrator Login</string>
+    <string name="auth_forgot_password">Forgot Password?</string>
+    <string name="auth_recovery_title">Password &amp; Account Recovery</string>
+    <string name="auth_recovery_privacy_notice">If this email is associated with an account, follow Google Account Recovery to regain access securely. For your privacy, we do not disclose whether an email is registered.</string>
+    <string name="auth_no_invite_code">No invite code, referral code, or access code required.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_syllabus">Syllabus</string>
+    <string name="nav_planner">Study Plan</string>
+    <string name="nav_doubts">AI Doubts</string>
+    <string name="nav_tests">Tests</string>
+    <string name="nav_profile">Profile</string>
+    <string name="nav_admin">Admin</string>
+</resources>
